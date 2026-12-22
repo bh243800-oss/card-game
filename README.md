@@ -1,2 +1,1 @@
-# card-game
-8 cards poker
+# 八张扑克 Firebase版
