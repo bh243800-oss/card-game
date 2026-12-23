@@ -143,8 +143,14 @@ button .ic,.hdel .ic,.full .ic{font-size:1em;line-height:1;vertical-align:middle
 button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button .ic{font-size:1em;line-height:1;vertical-align:middle;margin:0;flex:none}
 button svg.ic{width:1em;height:1em}
+
+.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;white-space:nowrap;font-size:14px}
+.hhead .rpill,.hhead b,.hhead .hdate,.hhead .hdel{font-size:14px}
+.hhead .rpill{padding:3px 9px}
+.hhead .hdate{margin-left:0}
+.hhead .hdel{float:none;padding:5px 10px;margin-left:auto}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v1.4</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v1.5</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button></div>
 <section id="viewGame"><h1 id="screenTitle">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -287,7 +293,7 @@ docs.forEach(function(x){(x[1].players||[]).forEach(function(p){totals[p.name]=(
 $('totals').innerHTML=Object.keys(totals).sort(function(a,b){return totals[b]-totals[a]}).map(function(n){return '<div class="hsum"><b>'+n+'</b><span><span class="g">'+games[n]+' 局</span><span class="'+clsN(totals[n])+'" style="font-size:20px">'+fmtN(totals[n])+'</span></span></div>'}).join('');
 var cum={};var cumAt=docs.slice().reverse().map(function(x){(x[1].players||[]).forEach(function(p){cum[p.name]=(cum[p.name]||0)+((x[1].scores||{})[p.uid]||0)});return Object.assign({},cum)}).reverse();
 $('history').innerHTML=docs.map(function(x,idx){var r=x[1];var d=new Date(r.at||r.roomCreatedAt);var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-var head='<div><span class="rpill">房间号: '+r.room+'</span> <b style="font-size:19px">第'+(docs.length-idx)+'局</b><span class="hdate">'+ds+'</span> <span style="color:#b8860b">▲</span></div><button class="hdel" onclick="delHistory(\''+x[0]+'\')"><span class="ic">🗑</span> 删除</button><div style="clear:both"></div>';
+var head='<div class="hhead"><span class="rpill">房间号: '+r.room+'</span><b>第'+(docs.length-idx)+'局</b><span class="hdate">'+ds+'</span><span style="color:#b8860b">▲</span><button class="hdel" onclick="delHistory(\''+x[0]+'\')"><span class="ic">🗑</span> 删除</button></div>';
 var rows=(r.players||[]).map(function(p){var sc=(r.scores||{})[p.uid]||0;var cu=cumAt[idx][p.name]||0;return '<div class="hrow"><span>'+p.name+'</span><span>本局 <span class="'+clsN(sc)+'">'+fmtN(sc)+'</span>&nbsp;&nbsp;累计 <span class="'+clsN(cu)+'">'+fmtN(cu)+'</span></span></div>'}).join('');
 var dets=(r.players||[]).map(function(p){var sc=(r.scores||{})[p.uid]||0;var cu=cumAt[idx][p.name]||0;var s=r.subs&&r.subs[p.uid];if(!s)return '';var sp=specialName(s);
 var cards=[['头排',s.front],['中排',s.middle],['尾排',s.back]].map(function(row){return '<div><span class="rlab">'+row[0]+'</span>'+row[1].map(hCard).join('')+'</div>'}).join('');
