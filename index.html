@@ -237,7 +237,7 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .vsrow span:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsrow span:last-child{text-align:right;font-weight:800;min-width:44px}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v3.3</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v3.4</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -285,7 +285,21 @@ function val(c){if(c=='大王')return 17;if(c=='小王')return 16;return {'2':2,
 function deal(){if(room&&!room.bot&&room.players.length<room.count){alert(L('玩家未满 ','Players not filled ')+room.players.length+'/'+room.count+L('，不能开始游戏',', cannot start game'));return}var d=deck(),h={},players=room.players.slice();if(room.bot)while(players.length<room.count)players.push({uid:'bot'+players.length,name:t('bot')+players.length,total:0,bot:true});
 players.forEach(function(p){h[p.uid]=d.splice(0,8)});var subs={};players.filter(function(p){return p.bot}).forEach(function(p){subs[p.uid]=best(h[p.uid])});
 arr={front:[],middle:[],back:[]};db.collection('rooms').doc(roomId).update({state:'playing',round:(room.round||0)+1,players:players,hands:h,subs:subs,scores:{},settings:settings})}
-function best(hand){var s=hand.slice().sort(function(a,b){return val(a)-val(b)});return{front:s.slice(0,2),middle:s.slice(2,5),back:s.slice(5,8)}}
+function best(hand){function combos(a,n){var r=[];(function go(s,cur){if(cur.length==n){r.push(cur.slice());return}for(var i=s;i<a.length;i++){cur.push(a[i]);go(i+1,cur);cur.pop()}})(0,[]);return r}
+function strength(cards){var r=rank(cards);return r[0]*100+cards.reduce(function(a,c){return a+val(c)},0)}
+function frontStrength(cards){var pair=cards[0].slice(0,-1)==cards[1].slice(0,-1)||(cards[0].indexOf('王')>-1&&cards[1].indexOf('王')>-1);return (pair?200:100)+cards.reduce(function(a,c){return a+val(c)},0)}
+var bestArr=null,bestScore=-1e18;
+combos(hand,2).forEach(function(front){var rest=hand.filter(function(c){return front.indexOf(c)<0});
+combos(rest,3).forEach(function(middle){var back=rest.filter(function(c){return middle.indexOf(c)<0});
+if(cmp(rank(back),rank(middle))<0)return;
+if(rank(middle)[0]<(frontStrength(front)>=200?2:1))return;
+var cand={front:front,middle:middle,back:back};
+var bonus=frontBonus(front)+(rowBonus(middle,'middle')||0)+(rowBonus(back,'back')||0);
+var sp=0;try{var sn=specialName(cand);if(sn)sp=parseInt(sn.replace(/[^0-9]/g,''))||0}catch(e){}
+var score=(bonus+sp)*1000+strength(back)*1.2+strength(middle)*1.1+frontStrength(front);
+if(score>bestScore){bestScore=score;bestArr=cand}})});
+if(bestArr)return bestArr;
+var s=hand.slice().sort(function(a,b){return val(a)-val(b)});return{front:s.slice(0,2),middle:s.slice(2,5),back:s.slice(5,8)}}
 function cardHtml(c,fn){var j=c.indexOf('王')>-1;return '<span draggable="true" data-card="'+c+'" ondragstart="sel=\''+c+'\'" class="card '+(j?('joker'+(c=='小王'?' small':'')):((c.indexOf('♥')>-1||c.indexOf('♦')>-1)?'red':''))+(sel==c?' sel':'')+'" '+(fn?'onclick="'+fn+'"':'')+'>'+(j?'<span class="joker-word">J<br>O<br>K<br>E<br>R</span><span class="jester">🤡</span>':c.slice(0,-1)+'<small>'+c.slice(-1)+'</small>')+'</span>'}
 
 function rowType(cards,k){if(cards.length<(k=='front'?2:3))return '';
