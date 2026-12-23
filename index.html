@@ -237,7 +237,7 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .vsrow span:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsrow span:last-child{text-align:right;font-weight:800;min-width:44px}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v3.4</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v3.5</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -286,8 +286,8 @@ function deal(){if(room&&!room.bot&&room.players.length<room.count){alert(L('玩
 players.forEach(function(p){h[p.uid]=d.splice(0,8)});var subs={};players.filter(function(p){return p.bot}).forEach(function(p){subs[p.uid]=best(h[p.uid])});
 arr={front:[],middle:[],back:[]};db.collection('rooms').doc(roomId).update({state:'playing',round:(room.round||0)+1,players:players,hands:h,subs:subs,scores:{},settings:settings})}
 function best(hand){function combos(a,n){var r=[];(function go(s,cur){if(cur.length==n){r.push(cur.slice());return}for(var i=s;i<a.length;i++){cur.push(a[i]);go(i+1,cur);cur.pop()}})(0,[]);return r}
-function strength(cards){var r=rank(cards);return r[0]*100+cards.reduce(function(a,c){return a+val(c)},0)}
-function frontStrength(cards){var pair=cards[0].slice(0,-1)==cards[1].slice(0,-1)||(cards[0].indexOf('王')>-1&&cards[1].indexOf('王')>-1);return (pair?200:100)+cards.reduce(function(a,c){return a+val(c)},0)}
+function strength(cards){var r=rank(cards);return r[0]*100+r.slice(1).reduce(function(a,x){return a+x},0)}
+function frontStrength(cards){var pair=rank(cards)[0]==2;return (pair?200:100)+rank(cards).slice(1).reduce(function(a,x){return a+x},0)}
 var bestArr=null,bestScore=-1e18;
 combos(hand,2).forEach(function(front){var rest=hand.filter(function(c){return front.indexOf(c)<0});
 combos(rest,3).forEach(function(middle){var back=rest.filter(function(c){return middle.indexOf(c)<0});
@@ -336,31 +336,41 @@ function put(k,max){if(!sel||arr[k].length>=max)return;['front','middle','back']
 function take(k,c){arr[k]=arr[k].filter(function(x){return x!=c});renderGame()}
 function auto(){arr=best((room.hands||{})[uid]||[]);renderGame()}
 function submit(){if(arr.front.length!=2||arr.middle.length!=3||arr.back.length!=3)return alert('2-3-3');var u={};u['subs.'+uid]=arr;db.collection('rooms').doc(roomId).update(u)}
-function rank(cards){var v=cards.map(val).sort(function(a,b){return b-a}),su=cards.map(function(c){return c.slice(-1)}),flush=cards.length==3&&su.every(function(x){return x==su[0]&&x!='王'}),uniq=[...new Set(v)],straight=cards.length==3&&uniq.length==3&&(v[0]-v[2]==2||v.join()==='14,3,2');
+function rankRaw(cards){var v=cards.map(val).sort(function(a,b){return b-a}),su=cards.map(function(c){return c.slice(-1)}),flush=cards.length==3&&su.every(function(x){return x==su[0]&&x!='王'}),uniq=[...new Set(v)],straight=cards.length==3&&uniq.length==3&&(v[0]-v[2]==2||v.join()==='14,3,2');
 var counts={};v.forEach(function(x){counts[x]=(counts[x]||0)+1});var groups=Object.keys(counts).map(function(k){return[counts[k],+k]}).sort(function(a,b){return b[0]-a[0]||b[1]-a[1]});
 var cat=groups[0][0]==3?6:straight&&flush?5:flush?4:straight?3:groups[0][0]==2?2:1;return[cat].concat(groups.map(function(g){return g[1]}),v)}
+function rank(cards){var ji=cards.findIndex(function(c){return c.indexOf('王')>-1});if(ji<0)return rankRaw(cards);
+var bestR=null,ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],suits=['♠','♥','♦','♣'];
+ranks.forEach(function(r){suits.forEach(function(s){var cs=cards.slice();cs[ji]=r+s;var rr=rank(cs);if(!bestR||cmp(rr,bestR)>0)bestR=rr})});return bestR}
 function cmp(a,b){for(var i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)!=(b[i]||0))return (a[i]||0)>(b[i]||0)?1:-1}return 0}
-function frontBonus(cards){if(cards.length!=2)return 0;if(cards.indexOf('小王')>-1&&cards.indexOf('大王')>-1)return settings.pairs.Joker;var a=cards[0].slice(0,-1),b=cards[1].slice(0,-1);return a==b?(settings.pairs[a]||0):0}
+function frontBonus(cards){if(cards.length!=2)return 0;if(cards.indexOf('小王')>-1&&cards.indexOf('大王')>-1)return settings.pairs.Joker;var j=cards.findIndex(function(c){return c.indexOf('王')>-1});if(j>-1)return settings.pairs[cards[1-j].slice(0,-1)]||0;var a=cards[0].slice(0,-1),b=cards[1].slice(0,-1);return a==b?(settings.pairs[a]||0):0}
 function checkDone(){if(!room||room.host!=uid||room.state!='playing')return;if(Object.keys(room.subs||{}).length<room.players.length)return;
 var scores={};room.players.forEach(function(p){scores[p.uid]=0});
 room.players.forEach(function(a){room.players.forEach(function(b){if(a.uid==b.uid)return;var d=vsDetail(room.subs[a.uid],room.subs[b.uid]);scores[a.uid]+=d.total})});
 var champ=room.players.slice().sort(function(a,b){return scores[b.uid]-scores[a.uid]})[0];if(champ&&scores[champ.uid]>0)scores[champ.uid]*=settings.champion;
 var players=room.players.map(function(p){return Object.assign({},p,{total:(p.total||0)+scores[p.uid]})});
 db.collection('rooms').doc(roomId).update({state:'done',scores:scores,players:players});
-db.collection('history').add({room:roomId,roomCreatedAt:room.createdAt||Date.now(),scores:scores,players:players,subs:room.subs,at:Date.now()})}
+db.collection('history').add({room:roomId,round:room.round||0,roomCreatedAt:room.createdAt||Date.now(),scores:scores,players:players,subs:room.subs,at:Date.now()})}
 function cardsText(s){return t('front')+' '+s.front.join(' ')+'<br>'+t('middle')+' '+s.middle.join(' ')+'<br>'+t('back')+' '+s.back.join(' ')}
 var selPlayer=null;
-function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==6)return mid?settings.tripsMid:settings.tripsBack;if(cat==5){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});var big=v.indexOf('Q')>-1&&v.indexOf('A')>-1;return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==4)return mid?settings.flushMid:settings.flushBack;if(cat==3)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;return 0}
+function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==6)return mid?settings.tripsMid:settings.tripsBack;if(cat==5){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});var big=v.length&&v.every(function(x){return ['Q','K','A'].indexOf(x)>-1});return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==4)return mid?settings.flushMid:settings.flushBack;if(cat==3)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;return 0}
 function vsDetail(sa,sb){var rows={},line=0,reward=frontBonus(sa.front),wins=0;['front','middle','back'].forEach(function(k){var c=cmp(rank(sa[k]),rank(sb[k]));rows[k]=c;line+=c;if(c>0){wins++;if(k!='front')reward+=rowBonus(sa[k],k)||0}});var mult=wins==3?settings.allWin:1;return{rows:rows,line:line,reward:reward,mult:mult,total:(line+reward)*mult}}
 function handName(cards,k){if(k=='front'){var a=cards[0].slice(0,-1),b=cards[1].slice(0,-1);if(cards[0].indexOf('王')>-1&&cards[1].indexOf('王')>-1)return '对鬼 · 奖励 +'+settings.pairs.Joker;return a==b?'对 '+a+' · 奖励 +'+(settings.pairs[a]||0):'散牌'}
 var cat=rank(cards)[0];var names={1:'散牌',2:'对',3:'顺',4:'同花',5:'同花顺',6:'三条'};var nm=names[cat];
-if(cat==2){var v=cards.map(function(c){return c.slice(0,-1)});nm='对 '+(v[0]==v[1]?v[0]:v[1]==v[2]?v[1]:v[0])}
+if(cat==2){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});nm='对 '+(v[0]==v[1]?v[0]:v[1]==v[2]?v[1]:v[0])}
 if(cat==5){var v2=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});if(v2.indexOf('Q')>-1&&v2.indexOf('A')>-1)nm='大同花顺 Q-K-A'}
 var b=rowBonus(cards,k);return nm+(b?' · 奖励 +'+b:'')}
+var resTotals=null,resKey='';
+function loadResTotals(){var key=roomId+'_'+(room.round||0);if(resKey==key||!db)return;resKey=key;
+db.collection('history').get().then(function(q){var totals={},found=false;
+q.forEach(function(d){var r=d.data();if(r.room==roomId&&(r.round||0)==(room.round||0))found=true;
+(r.players||[]).forEach(function(pl){totals[pl.name]=(totals[pl.name]||0)+((r.scores||{})[pl.uid]||0)})});
+if(!found)room.players.forEach(function(pl){totals[pl.name]=(totals[pl.name]||0)+(room.scores[pl.uid]||0)});
+resTotals=totals;if(room&&room.state=='done')renderGame()}).catch(function(){})}
 function playerCard(p,isMe){var s=room.subs[p.uid];if(!s)return '';var sc=room.scores[p.uid]||0;
 var rows=[['头排','front'],['中排','middle'],['尾排','back']].map(function(r){return '<div><span class="rlab">'+r[0]+'</span>'+s[r[1]].map(hCard).join('')+'<span class="handname">'+handName(s[r[1]],r[1])+'</span></div>'}).join('');
-return '<div class="rescard'+(isMe?' me':'')+'"><h2 style="margin-top:0">'+p.name+(isMe?L(' (我)',' (Me)'):'')+'</h2><div class="resflex"><div class="resrows">'+rows+'</div><div class="scorebox side"><div>'+L('本局分数','This game')+'<b class="'+clsN(sc)+'">'+fmtN(sc)+'</b></div><div>'+L('累计分数','Total')+'<b class="'+clsN(p.total||0)+'">'+fmtN(p.total||0)+'</b></div></div></div></div>'}
-function resultHtml(){var me=room.players.find(function(p){return p.uid==uid})||room.players[0];if(!selPlayer||!room.players.find(function(p){return p.uid==selPlayer}))selPlayer=me.uid;
+return '<div class="rescard'+(isMe?' me':'')+'"><h2 style="margin-top:0">'+p.name+(isMe?L(' (我)',' (Me)'):'')+'</h2><div class="resflex"><div class="resrows">'+rows+'</div><div class="scorebox side"><div>'+L('本局分数','This game')+'<b class="'+clsN(sc)+'">'+fmtN(sc)+'</b></div><div>'+L('累计分数','Total')+'<b class="'+clsN(resTotals&&resTotals[p.name]!=null?resTotals[p.name]:(p.total||0))+'">'+fmtN(resTotals&&resTotals[p.name]!=null?resTotals[p.name]:(p.total||0))+'</b></div></div></div></div>'}
+function resultHtml(){loadResTotals();var me=room.players.find(function(p){return p.uid==uid})||room.players[0];if(!selPlayer||!room.players.find(function(p){return p.uid==selPlayer}))selPlayer=me.uid;
 var sel=room.players.find(function(p){return p.uid==selPlayer});
 var pills=room.players.map(function(p){return '<button class="pill'+(p.uid==selPlayer?' on':'')+'" onclick="selPlayer=\''+p.uid+'\';renderGame()">'+p.name+'</button>'}).join('');
 var trs=room.players.filter(function(p){return p.uid!=sel.uid}).map(function(o){var d=vsDetail(room.subs[sel.uid],room.subs[o.uid]);
