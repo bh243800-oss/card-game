@@ -7,27 +7,21 @@
 <style>
 body{font-family:system-ui,sans-serif;padding:24px;line-height:1.5}
 button{font-size:20px;padding:14px 20px}
-#log{white-space:pre-wrap;background:#111;color:#0f0;padding:16px;border-radius:12px;margin-top:16px;min-height:220px}
+#log{white-space:pre-wrap;background:#111;color:#0f0;padding:16px;border-radius:12px;margin-top:16px;min-height:180px}
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <h1>Firebase Test</h1>
 <p>Project: bazhang-poker</p>
 <button id="btn">Test Save to Firestore</button>
-<div id="log">Start...</div>
+<div id="log">Loading Firebase...</div>
 
-<script>
-var log = document.getElementById('log');
-function say(m){ log.textContent += "\n" + m; }
-window.onerror = function(msg){ say("JS ERROR: " + msg); };
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-say("Script running");
-say("firebase object: " + (typeof firebase));
-
-var firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyDTeUh86RC9P6dAW-qOegAagvyfufRqpy8",
   authDomain: "bazhang-poker.firebaseapp.com",
   projectId: "bazhang-poker",
@@ -37,42 +31,36 @@ var firebaseConfig = {
   measurementId: "G-F9MXM9EJT6"
 };
 
+const log = document.getElementById('log');
+const say = m => { log.textContent += "\n" + m; };
+
 try {
-  firebase.initializeApp(firebaseConfig);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
   say("Firebase initialized");
 
-  var db = firebase.firestore();
-  var uid = null;
+  const cred = await signInAnonymously(auth);
+  say("Anonymous login OK");
+  say("UID: " + cred.user.uid);
 
-  firebase.auth().signInAnonymously()
-    .then(function(cred){
-      uid = cred.user.uid;
-      say("Anonymous login OK");
-      say("UID: " + uid);
-    })
-    .catch(function(e){
-      say("LOGIN ERROR: " + e.code + " " + e.message);
-    });
-
-  document.getElementById('btn').onclick = function(){
-    if (!uid) { say("Not logged in yet, wait / check login error"); return; }
-    say("Saving to history...");
-    db.collection("history").add({
-      test: true,
-      source: "firebase-test",
-      uid: uid,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    })
-    .then(function(ref){
+  document.getElementById('btn').onclick = async () => {
+    try {
+      say("Saving to history...");
+      const ref = await addDoc(collection(db, "history"), {
+        test: true,
+        source: "firebase-test",
+        createdAt: serverTimestamp(),
+        uid: cred.user.uid
+      });
       say("SAVE OK. Document ID: " + ref.id);
       say("Now check Firestore > Data > history");
-    })
-    .catch(function(e){
+    } catch (e) {
       say("SAVE ERROR: " + e.code + " " + e.message);
-    });
+    }
   };
-} catch(e) {
-  say("INIT ERROR: " + e.code + " " + e.message);
+} catch (e) {
+  say("LOGIN ERROR: " + e.code + " " + e.message);
 }
 </script>
 </body>
