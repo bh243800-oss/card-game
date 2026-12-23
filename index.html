@@ -65,4 +65,15 @@ try {
     })
     .then(function(ref){
       say("SAVE OK. Document ID: " + ref.id);
-      say("Now check Firestore
+      say("Now check Firestore > Data > history");
+    })
+    .catch(function(e){
+      say("SAVE ERROR: " + e.code + " " + e.message);
+    });
+  };
+} catch(e) {
+  say("INIT ERROR: " + e.code + " " + e.message);
+}
+</script>
+</body>
+</html>
