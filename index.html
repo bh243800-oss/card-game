@@ -246,7 +246,7 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .exitbtns .go{background:#8f0000!important;color:#fff!important;border:3px solid #000!important}
 #hcGo{background:#004d2e!important;color:#fff!important}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.4</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.5</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button><button id="tabRules" onclick="show('Rules')"><span class="ic">📜</span> <span data-t="rules">规则</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -330,7 +330,7 @@ function cardHtml(c,fn){var j=c.indexOf('王')>-1;return '<span draggable="true"
 
 function rowType(cards,k){if(cards.length<(k=='front'?2:3))return '';
 if(k=='front'){var a=cards[0],b=cards[1];if(a.indexOf('王')>-1||b.indexOf('王')>-1)return (a.indexOf('王')>-1&&b.indexOf('王')>-1)?'对鬼':'对 '+(a.indexOf('王')>-1?b:a).slice(0,-1);return a.slice(0,-1)==b.slice(0,-1)?'对 '+a.slice(0,-1):'散牌'}
-var r=rank(cards),names={1:'散牌',2:'对',3:'三条',4:'顺',5:'同花',6:'同花顺'},nm=names[r[0]];
+var r=rank(cards),names={1:'散牌',2:'对',3:'顺',4:'同花',5:'三条',6:'同花顺'},nm=names[r[0]];
 if(r[0]==2)nm='对 '+({11:'J',12:'Q',13:'K',14:'A'}[r[1]]||r[1]);
 if(r[0]==6&&r[1]==14)nm='大同花顺';
 return nm}
@@ -367,7 +367,7 @@ document.body.appendChild(d)}
 function submit(){if(arr.front.length!=2||arr.middle.length!=3||arr.back.length!=3)return hcAlert(L('请先摆满头道2张、中道3张、尾道3张','Please fill Front 2, Middle 3, Back 3 first'));if(!arrValid(arr))return showInvalid();var u={};u['subs.'+uid]=arr;db.collection('rooms').doc(roomId).update(u)}
 function rankRaw(cards){var v=cards.map(val).sort(function(a,b){return b-a}),su=cards.map(function(c){return c.slice(-1)}),flush=cards.length==3&&su.every(function(x){return x==su[0]&&x!='王'}),uniq=[...new Set(v)],straight=cards.length==3&&uniq.length==3&&(v[0]-v[2]==2||v.join()==='14,3,2');
 var counts={};v.forEach(function(x){counts[x]=(counts[x]||0)+1});var groups=Object.keys(counts).map(function(k){return[counts[k],+k]}).sort(function(a,b){return b[0]-a[0]||b[1]-a[1]});
-var cat=straight&&flush?6:flush?5:straight?4:groups[0][0]==3?3:groups[0][0]==2?2:1;if(straight)return[cat,v.join()==='14,3,2'?3:v[0]];return[cat].concat(groups.map(function(g){return g[1]}),v)}
+var cat=straight&&flush?6:groups[0][0]==3?5:flush?4:straight?3:groups[0][0]==2?2:1;if(straight)return[cat,v.join()==='14,3,2'?3:v[0]];return[cat].concat(groups.map(function(g){return g[1]}),v)}
 var rankCache={};function rank(cards){var _k=cards.slice().sort().join(',');if(rankCache[_k])return rankCache[_k];var _r=rankCalc(cards);rankCache[_k]=_r;return _r}function rankCalc(cards){var ji=cards.findIndex(function(c){return c.indexOf('王')>-1});if(ji<0)return rankRaw(cards);
 var bestR=null,ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],suits=['♠','♥','♦','♣'];
 ranks.forEach(function(r){suits.forEach(function(s){var cs=cards.slice();cs[ji]=r+s;var rr=rank(cs);if(!bestR||cmp(rr,bestR)>0)bestR=rr})});return bestR}
@@ -385,7 +385,7 @@ db.collection('rooms').doc(roomId).update({state:'done',scores:scores,players:pl
 db.collection('history').add({room:roomId,round:room.round||0,roomCreatedAt:room.createdAt||Date.now(),scores:scores,players:players,subs:room.subs,at:Date.now()})}
 
 var selPlayer=null;
-function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==3)return mid?settings.tripsMid:settings.tripsBack;if(cat==6){var big=rank(cards)[1]==14;return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==5)return mid?settings.flushMid:settings.flushBack;if(cat==4)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;if(cat==1)return mid?(settings.noPairMid!=null?settings.noPairMid:1):(settings.noPairBack!=null?settings.noPairBack:1);return 0}
+function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==5)return mid?settings.tripsMid:settings.tripsBack;if(cat==6){var big=rank(cards)[1]==14;return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==4)return mid?settings.flushMid:settings.flushBack;if(cat==3)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;if(cat==1)return mid?(settings.noPairMid!=null?settings.noPairMid:1):(settings.noPairBack!=null?settings.noPairBack:1);return 0}
 function specialScore(s){var sn=specialName(s);return sn?parseInt(sn.replace(/[^0-9]/g,''))||0:0}
 function specialRankVal(s){var sn=specialName(s);if(!sn)return 0;var m={'三顺':1,'三花':2,'一色':3,'四对':4,'一条龙同花顺':9,'一条龙':5,'八张同花':6,'全花三个同花顺':7,'双四条':8};for(var k in m)if(sn.indexOf(k)==0)return m[k];return 0}
 function vsDetail(sa,sb){var rows={},line=0,reward=0,oppReward=0,wins=0,losses=0;
@@ -395,7 +395,7 @@ var mult=(!hasSp&&(wins==3||losses==3))?settings.allWin:1;
 var srA=specialRankVal(sa),srB=specialRankVal(sb);var spTotal=(spA&&spB)?(srA>srB?spA:(srA<srB?-spB:0)):(spA-spB);var total=hasSp?spTotal:line*mult;
 return{rows:rows,line:line,reward:reward,oppReward:oppReward,mult:mult,wins:wins,special:spTotal,hasSp:hasSp,total:total,base:hasSp?spTotal:line}}
 function handName(cards,k){if(k=='front'){var a=cards[0].slice(0,-1),b=cards[1].slice(0,-1);if(cards[0].indexOf('王')>-1&&cards[1].indexOf('王')>-1)return '对鬼';if(a.indexOf('王')>-1||b.indexOf('王')>-1){var o=(a.indexOf('王')>-1?b:a).slice(0,-1);return '对 '+o}return a==b?'对 '+a:'散牌'}
-var cat=rank(cards)[0];var names={1:'散牌',2:'对',3:'三条',4:'顺',5:'同花',6:'同花顺'};var nm=names[cat];
+var cat=rank(cards)[0];var names={1:'散牌',2:'对',3:'顺',4:'同花',5:'三条',6:'同花顺'};var nm=names[cat];
 if(cat==2)nm='对 '+({11:'J',12:'Q',13:'K',14:'A'}[rank(cards)[1]]||rank(cards)[1]);
 if(cat==6&&rank(cards)[1]==14)nm='大同花顺 Q-K-A'
 return nm}
@@ -513,13 +513,13 @@ $('settings').innerHTML=h;if(locked)$('settings').querySelectorAll('input,select
 function renderRules(){var zh=lang=='zh';
 function H(a,b){return '<h2>'+(zh?a:b)+'</h2>'}
 function P(a,b){return '<p>'+(zh?a:b)+'</p>'}
-var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.4</p>';
+var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.5</p>';
 h+=H('玩家与牌','Players and Cards');
 h+=P('3至7位玩家，空位可由机器人补位。每人8张，摆成头道2张、中道3张、尾道3张，必须符合尾道 ≥ 中道 ≥ 头道，否则不能提交。',
 '3 to 7 players. Empty seats can be filled by bots. Each player receives 8 cards and arranges them as Front 2, Middle 3, Back 3. The arrangement must follow Back ≥ Middle ≥ Front, otherwise it cannot be submitted.');
 h+=H('牌型大小','Row Ranking');
-h+=P('头道（2张）：散牌 &lt; 对。<br>中道 / 尾道（3张）：散牌 &lt; 对 &lt; 三条 &lt; 顺 &lt; 同花 &lt; 同花顺 &lt; 大同花顺。A-3-2是最小的顺，按3大计算；Q-K-A是最大的顺；Q-K-A同花是大同花顺。',
-'Front (2 cards): No pair &lt; Pair.<br>Middle / Back (3 cards): No pair &lt; Pair &lt; Trips (3 of a kind) &lt; Straight &lt; Flush &lt; Straight Flush &lt; Big Straight Flush.<br>Flush ranks above Straight, and Straight ranks above Trips. A-3-2 is the lowest straight, ranked as 3-high. Q-K-A is the highest straight, and Q-K-A suited is the Big Straight Flush.');
+h+=P('头道（2张）：散牌 &lt; 对。<br>中道 / 尾道（3张）：散牌 &lt; 对 &lt; 顺 &lt; 同花 &lt; 三条 &lt; 同花顺 &lt; 大同花顺。A-3-2是最小的顺，按3大计算；Q-K-A是最大的顺；Q-K-A同花是大同花顺。',
+'Front (2 cards): No pair &lt; Pair.<br>Middle / Back (3 cards): No pair &lt; Pair &lt; Straight &lt; Flush &lt; Trips (3 of a kind) &lt; Straight Flush &lt; Big Straight Flush.<br>Trips rank above Flush, and Flush ranks above Straight. A-3-2 is the lowest straight, ranked as 3-high. Q-K-A is the highest straight, and Q-K-A suited is the Big Straight Flush.');
 h+=H('王牌','Jokers');
 h+=P('牌堆共56张：52张普通牌加4张王牌（不分大王小王），正好7位玩家每人8张。王牌可在单道头排、中排、尾排组成对、三条、顺、同花、同花顺、大同花顺。与对手比较时，如果两道牌型相同（对、三条、顺、同花、同花顺或大同花顺），全部自然牌的一道赢有王牌的一道，即使自然牌点数较低，头道、中道、尾道都一样；例如自然对2赢王牌+A，自然对6赢王牌+K。不同牌型之间按正常大小，例如自然顺仍输给王牌组成的同花。但自己摆牌时，自然对与王牌对按对子点数正常比较：头道自然对9、中道王牌对K是合法摆牌；头道自然对K、中道王牌对9则不合法。王牌不能代替特殊牌型的牌，特殊牌型必须全部是自然牌。',
 'The deck has 56 cards: 52 normal cards plus 4 jokers (jokers are not distinguished), exactly 8 cards for each of 7 players. Jokers can form pair, three of a kind, straight, flush, straight flush, and big straight flush in single Front, Middle and Back rows. A single joker can form a pair with any card in any row, Front, Middle, or Back. Against an opponent, if both rows have the same hand type — pair, three of a kind, straight, flush, straight flush, or big straight flush — the row made entirely of natural cards beats the row containing a joker, even if the natural cards are lower; for example, a natural pair of 2s beats joker + A, and a natural pair of 6s beats joker + K. This applies to the Front, Middle, and Back rows alike. If the hand types are different, the normal ranking decides, so a natural straight still loses to a flush made with a joker. When arranging your own hand, however, a natural pair and a joker pair are compared by their pair rank as usual: Front natural pair 9 with Middle joker pair K is a valid arrangement, but Front natural pair K with Middle joker pair 9 is not. <b>Jokers cannot substitute for cards in a special hand</b>; a special hand must be entirely natural cards.');
