@@ -245,8 +245,19 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .exitbtns .stay{background:#fff!important;color:#000!important;border:3px solid #000!important}
 .exitbtns .go{background:#8f0000!important;color:#fff!important;border:3px solid #000!important}
 #hcGo{background:#004d2e!important;color:#fff!important}
+
+.resgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.resgrid .rescard{margin:0;padding:8px;min-width:0}
+.resgrid .rescard h2{font-size:17px;word-break:break-word}
+.resgrid .resflex{flex-direction:column}
+.resgrid .scorebox.side{flex-direction:row;width:auto}
+.resgrid .scorebox.side div{flex:1}
+.resgrid .hcard{width:clamp(24px,7.5vw,34px);height:clamp(34px,10.5vw,48px);font-size:14px}
+.resgrid .hcard small{font-size:12px}
+.resgrid .rlab{display:block;width:auto}
+.resgrid .handname{display:block;margin:0 0 4px;font-size:14px}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.6</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.7</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button><button id="tabRules" onclick="show('Rules')"><span class="ic">📜</span> <span data-t="rules">规则</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -421,8 +432,7 @@ h+='<div class="rescard"><h2 style="margin-top:0">⏳ '+L('下一局准备状态
 var iAmReady=!!readyMap[uid];var isHost=room.host==uid;
 h+='<div style="display:flex;gap:10px"><button class="act '+(iAmReady?'grey':'gold')+'" style="flex:1.2" onclick="toggleReady()">'+(iAmReady?'↩ '+L('取消准备','Cancel ready'):'✓ '+L('我已准备','I am ready'))+'</button>'+(isHost?'<button class="act gold" style="flex:1.2'+(pending.length?';opacity:.45':'')+'" '+(pending.length?'disabled':'')+' onclick="deal()">▶ '+L('开始下一局','Start next game')+'</button>':'')+'<button class="act grey" style="flex:1" onclick="exitRoom()"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h11"/></svg> '+L('退出','Exit')+'</button></div>';
 (isHost&&pending.length?h+='<button class="act" style="width:100%;margin-top:10px;background:#c62828;color:#fff" onclick="forceStart()">⚠️ '+L('强制开始（不等未准备玩家）','Force start (do not wait for pending players)')+'</button>':'');
-h+=playerCard(me,true);
-room.players.filter(function(p){return p.uid!=me.uid}).forEach(function(p){h+=playerCard(p,false)});
+h+='<div class="resgrid">'+playerCard(me,true)+room.players.filter(function(p){return p.uid!=me.uid}).map(function(p){return playerCard(p,false)}).join('')+'</div>';
 return h}
 function fmtN(n){return (n>0?'+':'')+n}
 function clsN(n){return n>=0?'pos':'neg'}
@@ -513,7 +523,7 @@ $('settings').innerHTML=h;if(locked)$('settings').querySelectorAll('input,select
 function renderRules(){var zh=lang=='zh';
 function H(a,b){return '<h2>'+(zh?a:b)+'</h2>'}
 function P(a,b){return '<p>'+(zh?a:b)+'</p>'}
-var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.6</p>';
+var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.7</p>';
 h+=H('玩家与牌','Players and Cards');
 h+=P('3至7位玩家，空位可由机器人补位。每人8张，摆成头道2张、中道3张、尾道3张，必须符合尾道 ≥ 中道 ≥ 头道，否则不能提交。',
 '3 to 7 players. Empty seats can be filled by bots. Each player receives 8 cards and arranges them as Front 2, Middle 3, Back 3. The arrangement must follow Back ≥ Middle ≥ Front, otherwise it cannot be submitted.');
