@@ -237,7 +237,7 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .vsrow span:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsrow span:last-child{text-align:right;font-weight:800;min-width:44px}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v5.9</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v6.0</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button><button id="tabRules" onclick="show('Rules')"><span class="ic">📜</span> <span data-t="rules">规则</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -316,7 +316,7 @@ function cardHtml(c,fn){var j=c.indexOf('王')>-1;return '<span draggable="true"
 
 function rowType(cards,k){if(cards.length<(k=='front'?2:3))return '';
 if(k=='front'){var a=cards[0],b=cards[1];if(a.indexOf('王')>-1||b.indexOf('王')>-1)return (a.indexOf('王')>-1&&b.indexOf('王')>-1)?'对鬼':'对 '+(a.indexOf('王')>-1?b:a).slice(0,-1);return a.slice(0,-1)==b.slice(0,-1)?'对 '+a.slice(0,-1):'散牌'}
-var names={1:'散牌',2:'对',3:'同花',4:'顺',5:'三条',6:'同花顺'},bestCat=0,bestCards=cards;
+var names={1:'散牌',2:'对',3:'三条',4:'顺',5:'同花',6:'同花顺'},bestCat=0,bestCards=cards;
 var suits=['♠','♥','♦','♣'],ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 function tryCards(cs){var cat=rank(cs)[0];if(cat>bestCat){bestCat=cat;bestCards=cs}}
 if(cards.some(function(c){return c.indexOf('王')>-1})){ranks.forEach(function(r){suits.forEach(function(s){tryCards(cards.map(function(c){return c.indexOf('王')>-1?r+s:c}))})})}else tryCards(cards);
@@ -350,7 +350,7 @@ function auto(){arr=best((room.hands||{})[uid]||[]);renderGame()}
 function submit(){if(arr.front.length!=2||arr.middle.length!=3||arr.back.length!=3)return alert('2-3-3');if(!arrValid(arr))return alert(L('摆牌不符合规则：尾道 ≥ 中道 ≥ 头道','Invalid: Back ≥ Middle ≥ Front'));var u={};u['subs.'+uid]=arr;db.collection('rooms').doc(roomId).update(u)}
 function rankRaw(cards){var v=cards.map(val).sort(function(a,b){return b-a}),su=cards.map(function(c){return c.slice(-1)}),flush=cards.length==3&&su.every(function(x){return x==su[0]&&x!='王'}),uniq=[...new Set(v)],straight=cards.length==3&&uniq.length==3&&(v[0]-v[2]==2||v.join()==='14,3,2');
 var counts={};v.forEach(function(x){counts[x]=(counts[x]||0)+1});var groups=Object.keys(counts).map(function(k){return[counts[k],+k]}).sort(function(a,b){return b[0]-a[0]||b[1]-a[1]});
-var cat=straight&&flush?6:groups[0][0]==3?5:straight?4:flush?3:groups[0][0]==2?2:1;if(straight)return[cat,v.join()==='14,3,2'?3:v[0]];return[cat].concat(groups.map(function(g){return g[1]}),v)}
+var cat=straight&&flush?6:flush?5:straight?4:groups[0][0]==3?3:groups[0][0]==2?2:1;if(straight)return[cat,v.join()==='14,3,2'?3:v[0]];return[cat].concat(groups.map(function(g){return g[1]}),v)}
 var rankCache={};function rank(cards){var _k=cards.slice().sort().join(',');if(rankCache[_k])return rankCache[_k];var _r=rankCalc(cards);rankCache[_k]=_r;return _r}function rankCalc(cards){var ji=cards.findIndex(function(c){return c.indexOf('王')>-1});if(ji<0)return rankRaw(cards);
 var bestR=null,ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],suits=['♠','♥','♦','♣'];
 ranks.forEach(function(r){suits.forEach(function(s){var cs=cards.slice();cs[ji]=r+s;var rr=rank(cs);if(!bestR||cmp(rr,bestR)>0)bestR=rr})});return bestR}
@@ -368,16 +368,17 @@ db.collection('rooms').doc(roomId).update({state:'done',scores:scores,players:pl
 db.collection('history').add({room:roomId,round:room.round||0,roomCreatedAt:room.createdAt||Date.now(),scores:scores,players:players,subs:room.subs,at:Date.now()})}
 
 var selPlayer=null;
-function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==5)return mid?settings.tripsMid:settings.tripsBack;if(cat==6){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});var big=v.length&&v.every(function(x){return ['Q','K','A'].indexOf(x)>-1});return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==3)return mid?settings.flushMid:settings.flushBack;if(cat==4)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;if(cat==1)return mid?(settings.noPairMid!=null?settings.noPairMid:1):(settings.noPairBack!=null?settings.noPairBack:1);return 0}
+function rowBonus(cards,k){var cat=rank(cards)[0];var mid=k=='middle';if(cat==3)return mid?settings.tripsMid:settings.tripsBack;if(cat==6){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});var big=v.length&&v.every(function(x){return ['Q','K','A'].indexOf(x)>-1});return big?(mid?settings.bigSfMid:settings.bigSfBack):(mid?settings.sfMid:settings.sfBack)}if(cat==5)return mid?settings.flushMid:settings.flushBack;if(cat==4)return mid?settings.straightMid:settings.straightBack;if(cat==2)return mid?settings.pairMid:settings.pairBack;if(cat==1)return mid?(settings.noPairMid!=null?settings.noPairMid:1):(settings.noPairBack!=null?settings.noPairBack:1);return 0}
 function specialScore(s){var sn=specialName(s);return sn?parseInt(sn.replace(/[^0-9]/g,''))||0:0}
+function specialRankVal(s){var sn=specialName(s);if(!sn)return 0;var m={'三顺':1,'三花':2,'一色':3,'四对':4,'一条龙同花顺':9,'一条龙':5,'八张同花':6,'全花三个同花顺':7,'双四条':8};for(var k in m)if(sn.indexOf(k)==0)return m[k];return 0}
 function vsDetail(sa,sb){var rows={},line=0,reward=0,oppReward=0,wins=0,losses=0;
 ['front','middle','back'].forEach(function(k){var c=cmpRow(sa[k],sb[k]);var bA=k=='front'?frontBonus(sa.front):(rowBonus(sa[k],k)||0);var bB=k=='front'?frontBonus(sb.front):(rowBonus(sb[k],k)||0);var pts=c>0?Math.max(1,bA):c<0?-Math.max(1,bB):0;rows[k]=pts;line+=pts;if(c>0)wins++;if(c<0)losses++});
 var spA=specialScore(sa),spB=specialScore(sb);var hasSp=!!(specialName(sa)||specialName(sb));
 var mult=(!hasSp&&(wins==3||losses==3))?settings.allWin:1;
-var spTotal=(spA&&spB)?(spA>spB?spA:(spA<spB?-spB:0)):(spA-spB);var total=hasSp?spTotal:line*mult;
+var srA=specialRankVal(sa),srB=specialRankVal(sb);var spTotal=(spA&&spB)?(srA>srB?spA:(srA<srB?-spB:0)):(spA-spB);var total=hasSp?spTotal:line*mult;
 return{rows:rows,line:line,reward:reward,oppReward:oppReward,mult:mult,wins:wins,special:spTotal,hasSp:hasSp,total:total,base:hasSp?spTotal:line}}
 function handName(cards,k){if(k=='front'){var a=cards[0].slice(0,-1),b=cards[1].slice(0,-1);if(cards[0].indexOf('王')>-1&&cards[1].indexOf('王')>-1)return '对鬼';if(a.indexOf('王')>-1||b.indexOf('王')>-1){var o=(a.indexOf('王')>-1?b:a).slice(0,-1);return '对 '+o}return a==b?'对 '+a:'散牌'}
-var cat=rank(cards)[0];var names={1:'散牌',2:'对',3:'同花',4:'顺',5:'三条',6:'同花顺'};var nm=names[cat];
+var cat=rank(cards)[0];var names={1:'散牌',2:'对',3:'三条',4:'顺',5:'同花',6:'同花顺'};var nm=names[cat];
 if(cat==2){var v=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});nm='对 '+(v[0]==v[1]?v[0]:v[1]==v[2]?v[1]:v[0])}
 if(cat==6){var v2=cards.filter(function(c){return c.indexOf('王')<0}).map(function(c){return c.slice(0,-1)});if(v2.indexOf('Q')>-1&&v2.indexOf('A')>-1)nm='大同花顺 Q-K-A'}
 return nm}
@@ -427,18 +428,18 @@ var fourPairs=countIs(2)==4;
 var doubleFour=countIs(4)==2;
 var reds=suits.filter(function(x){return x=='♥'||x=='♦'}).length;
 var cand=[];
-function add(ok,name,key,def){if(ok)cand.push([name,settings[key]!=null?settings[key]:def])}
-add(isStraight(all)&&isFlush(all),'一条龙同花顺','spDragonSf',120);
-add(doubleFour,'双四条','spDoubleFour',100);
-add(isFlush(s.front)&&frontRun(s.front)&&isFlush(s.middle)&&isStraight(s.middle)&&isFlush(s.back)&&isStraight(s.back),'全花三个同花顺','sp3sf',60);
-add(isFlush(all),'八张同花','sp8flush',40);
-add(isStraight(all),'一条龙','spDragon',30);
-add(fourPairs,'四对','sp4pairs',16);
-add(reds==0||reds==suits.length,'一色','spOneColor',12);
-add(frontRun(s.front)&&isStraight(s.middle)&&isStraight(s.back),'三顺','sp3straight',6);
-add(isFlush(s.front)&&isFlush(s.middle)&&isFlush(s.back),'三花','sp3flush',6);
+function add(ok,name,key,def,rnk){if(ok)cand.push([name,settings[key]!=null?settings[key]:def,rnk])}
+add(isStraight(all)&&isFlush(all),'一条龙同花顺','spDragonSf',120,9);
+add(doubleFour,'双四条','spDoubleFour',100,8);
+add(isFlush(s.front)&&frontRun(s.front)&&isFlush(s.middle)&&isStraight(s.middle)&&isFlush(s.back)&&isStraight(s.back),'全花三个同花顺','sp3sf',60,7);
+add(isFlush(all),'八张同花','sp8flush',40,6);
+add(isStraight(all),'一条龙','spDragon',30,5);
+add(fourPairs,'四对','sp4pairs',16,4);
+add(reds==0||reds==suits.length,'一色','spOneColor',12,3);
+add(frontRun(s.front)&&isStraight(s.middle)&&isStraight(s.back),'三顺','sp3straight',6,1);
+add(isFlush(s.front)&&isFlush(s.middle)&&isFlush(s.back),'三花','sp3flush',6,2);
 if(!cand.length)return '';
-cand.sort(function(a,b){return b[1]-a[1]});
+cand.sort(function(a,b){return b[2]-a[2]});
 return cand[0][0]+' '+cand[0][1]}
 
 function loadHistory(){var cb=$('clearAllBtn');if(cb){cb.disabled=!canDelete();cb.style.opacity=canDelete()?1:.45}if(!db)return;db.collection('history').orderBy('at','desc').get().then(function(q){var totals={},games={},docs=[];q.forEach(function(d){docs.push([d.id,d.data()])});
@@ -495,12 +496,12 @@ $('settings').innerHTML=h;if(locked)$('settings').querySelectorAll('input,select
 function renderRules(){var zh=lang=='zh';
 function H(a,b){return '<h2>'+(zh?a:b)+'</h2>'}
 function P(a,b){return '<p>'+(zh?a:b)+'</p>'}
-var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v5.9</p>';
+var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v6.0</p>';
 h+=H('玩家与牌','Players and Cards');
 h+=P('3至7位玩家，空位可由机器人补位。每人8张，摆成头道2张、中道3张、尾道3张，必须符合尾道 ≥ 中道 ≥ 头道，否则不能提交。',
 '3 to 7 players. Empty seats can be filled by bots. Each player receives 8 cards and arranges them as Front 2, Middle 3, Back 3. The arrangement must follow Back ≥ Middle ≥ Front, otherwise it cannot be submitted.');
 h+=H('牌型大小','Row Ranking');
-h+=P('头道（2张）：散牌 &lt; 对。<br>中道 / 尾道（3张）：散牌 &lt; 对 &lt; <b>同花</b> &lt; <b>顺</b> &lt; 三条 &lt; 同花顺 &lt; 大同花顺。<br>三条大于同花，顺大于同花。A-3-2是最小的顺，按3大计算；Q-K-A是最大的顺；Q-K-A同花是大同花顺。',
+h+=P('头道（2张）：散牌 &lt; 对。<br>中道 / 尾道（3张）：散牌 &lt; 对 &lt; 三条 &lt; 顺 &lt; 同花 &lt; 同花顺 &lt; 大同花顺。A-3-2是最小的顺，按3大计算；Q-K-A是最大的顺；Q-K-A同花是大同花顺。',
 'Front (2 cards): High card &lt; Pair.<br>Middle / Back (3 cards): High card &lt; Pair &lt; <b>Flush</b> &lt; <b>Straight</b> &lt; Trips (3 of a kind) &lt; Straight Flush &lt; Big Straight Flush.<br>Trips rank above Flush, and Straight ranks above Flush. A-3-2 is the lowest straight, ranked as 3-high. Q-K-A is the highest straight, and Q-K-A suited is the Big Straight Flush.');
 h+=H('王牌','Jokers');
 h+=P('牌堆共56张：52张普通牌加4张王牌（不分大王小王），正好7位玩家每人8张。王牌在普通道是百搭，可代替任何点数和花色。同等大小时，自然牌赢王牌；自然牌较小则输。摆牌时头道对子、中道王牌对子点数更高是合法提交。王牌不能代替特殊牌型的牌，特殊牌型必须全部是自然牌。',
@@ -515,8 +516,8 @@ h+=H('冠军','Champion');
 h+=P('冠军不是总分最高者。必须对<b>每一位</b>对手都全胜（头、中、尾三道全赢），才成为冠军。冠军对局用冠军倍数代替全胜倍数，不再叠加，倍数只能用一个。冠军倍数必须大于全胜倍数，倍数最小为1。本局只要有任何一位玩家有特殊牌型（即时赢），本局没有冠军（现为 x'+settings.champion+'）。',
 'Champion is not simply the highest scorer. You must all-win <b>every</b> opponent, winning Front, Middle, and Back against each of them, for your round total to be multiplied by the Champion multiplier. If any player in the round has a special hand (instant win), there is no Champion that round (currently x'+settings.champion+').');
 h+=H('特殊牌型（8张）','Special Hands (8 Cards)');
-h+=P('特殊牌型直接按设置分向每位对手收取，不再逐道计分；多位玩家有特殊牌型时，较高者赢取其牌分，较低者扣除相同牌分；相同则0分。特殊牌型／即时赢的对局不计全胜倍数，也不计入冠军。<br>三花 '+settings.sp3flush+'：头、中、尾各同花<br>三顺 '+settings.sp3straight+'：头道2张连牌、中道顺、尾道顺<br>一色 '+settings.spOneColor+'：8张全红或全黑<br>四对 '+settings.sp4pairs+'：四对<br>一条龙 '+settings.spDragon+'：8张连牌<br>八张同花 '+settings.sp8flush+'：8张同花<br>全花三个同花顺 '+settings.sp3sf+'：头道2张连牌同花、中道同花顺、尾道同花顺<br>双四条 '+settings.spDoubleFour+'：两个四条<br>一条龙同花顺 '+settings.spDragonSf+'：8张连牌同花<br>同时符合多个特殊牌型时，按最高分计算。',
-'A special hand collects its points directly from every opponent with no row-by-row scoring. If more than one player has a special hand, the higher-ranking special hand wins its cards-score and the loser deducts the same cards-score. Tie scores 0. All-win does not apply to a special hand / instant win matchup, and such a matchup does not count toward Champion.<br>3 Flushes '+settings.sp3flush+': Front, Middle, and Back each suited<br>3 Straights '+settings.sp3straight+': Front 2 consecutive, Middle straight, Back straight<br>One Colour '+settings.spOneColor+': all 8 red or all 8 black<br>4 Pairs '+settings.sp4pairs+'<br>Dragon '+settings.spDragon+': 8 consecutive cards<br>8 Flush '+settings.sp8flush+': all 8 same suit<br>3 Straight Flushes '+settings.sp3sf+': Front 2 consecutive suited, Middle straight flush, Back straight flush<br>Double Four '+settings.spDoubleFour+': two four-of-a-kinds<br>Dragon Straight Flush '+settings.spDragonSf+': 8 consecutive cards, all same suit<br>If a hand qualifies for more than one special hand, the highest-scoring one applies.');
+h+=P('特殊牌型直接按设置分向每位对手收取，不再逐道计分；多位玩家有特殊牌型时，较高者赢取其牌分，较低者扣除相同牌分；相同则0分。特殊牌型／即时赢的对局不计全胜倍数，也不计入冠军。<br>三花 '+settings.sp3flush+'：头、中、尾各同花<br>三顺 '+settings.sp3straight+'：头道2张连牌、中道顺、尾道顺<br>一色 '+settings.spOneColor+'：8张全红或全黑<br>四对 '+settings.sp4pairs+'：四对<br>一条龙 '+settings.spDragon+'：8张连牌<br>八张同花 '+settings.sp8flush+'：8张同花<br>全花三个同花顺 '+settings.sp3sf+'：头道2张连牌同花、中道同花顺、尾道同花顺<br>双四条 '+settings.spDoubleFour+'：两个四条<br>一条龙同花顺 '+settings.spDragonSf+'：8张连牌同花<br>特殊牌型大小：三顺 &lt; 三花 &lt; 一色 &lt; 四对 &lt; 一条龙 &lt; 八张同花 &lt; 全花三个同花顺 &lt; 双四条 &lt; 一条龙同花顺。同时符合多个特殊牌型时，按最高排名计算。',
+'A special hand collects its points directly from every opponent with no row-by-row scoring. If more than one player has a special hand, the higher-ranking special hand wins its cards-score and the loser deducts the same cards-score. Tie scores 0. All-win does not apply to a special hand / instant win matchup, and such a matchup does not count toward Champion.<br>3 Flushes '+settings.sp3flush+': Front, Middle, and Back each suited<br>3 Straights '+settings.sp3straight+': Front 2 consecutive, Middle straight, Back straight<br>One Colour '+settings.spOneColor+': all 8 red or all 8 black<br>4 Pairs '+settings.sp4pairs+'<br>Dragon '+settings.spDragon+': 8 consecutive cards<br>8 Flush '+settings.sp8flush+': all 8 same suit<br>3 Straight Flushes '+settings.sp3sf+': Front 2 consecutive suited, Middle straight flush, Back straight flush<br>Double Four '+settings.spDoubleFour+': two four-of-a-kinds<br>Dragon Straight Flush '+settings.spDragonSf+': 8 consecutive cards, all same suit<br>Special hand ranking: 3 Straights &lt; 3 Flushes &lt; One Colour &lt; 4 Pairs &lt; Dragon &lt; 8 Flush &lt; 3 Straight Flushes &lt; Double Quads &lt; Dragon SF. If a hand qualifies for more than one special hand, the highest-ranking one applies.');
 h+=H('设置锁定','Settings Lock');h+=P('设置只有房主可以更改，其他玩家看到的是房主的设置。游戏开始后，设置对所有玩家锁定，包括房主，直到本局结束。下一局只要有一位玩家点已准备，设置再次锁定。所有设置数值必须是0至200的整数。','Settings can only be changed by the host player. Other players see the host settings. After the game starts, Settings are locked for all players, including the host, until the round ends. Once the first player taps Ready for the next game, Settings lock again. All Settings values must be whole numbers from 0 to 200.');h+=H('累计分数','Accumulated Score');
 h+=P('每位玩家的分数按名字累计全部房间和全部历史记录，不分房间，累计按全部历史记录计算。只有房主可以删除记录。清除全部历史会删除历史记录和房间，但当前房间保留不删除；总数超过500条时，每次只删除最旧的500条，并显示已删除和剩余条数，再点击一次删除下一批。',
 'Each player\'s scores are accumulated by player name across all rooms and all history records, with no room breakdown. Totals are calculated from all history records. Only the host player can delete records. Clear all deletes history records and rooms, except the current room, which is kept; if there are more than 500 in total, only the oldest 500 are deleted each time, with a dialog showing deleted and remaining counts. Tap clear all again to delete the next batch.');
