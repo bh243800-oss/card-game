@@ -256,8 +256,16 @@ h1{font-size:clamp(16px,5vw,20px);margin:8px 4px}
 .resgrid .hcard small{font-size:12px}
 .resgrid .rlab{display:block;width:auto}
 .resgrid .handname{display:block;margin:0 0 4px;font-size:14px}
+
+.reshead{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.resname{font-size:17px;font-weight:900;color:#000}
+.resscores{margin-left:auto;font-size:12px;font-weight:800;color:#000;white-space:nowrap}
+.resscores b{font-size:15px}
+.resrow{display:flex;align-items:center;gap:2px}
+.resgrid .rlab{display:inline-block;width:30px;font-size:11px;color:#555;flex:none}
+.resgrid .handname{display:inline-block;margin:0 0 0 3px;font-size:11px;line-height:1.15}
 </style></head><body>
-<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.7</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
+<div class="top"><div class="logo" data-t="title">八张扑克</div><span style="font-size:12px;color:#888;margin-left:6px">v7.8</span><div class="lang"><button id="zhBtn" class="on" onclick="setLang('zh')">中文</button><button id="enBtn" onclick="setLang('en')">EN</button></div><div class="roomno" id="roomNo" style="display: none;"></div></div>
 <div class="tabs"><button id="tabGame" class="on" onclick="show('Game')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"></path></svg> <span data-t="game">游戏</span></button><button id="tabHistory" onclick="show('History')"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"></path><path d="M3.5 18v-5h5"></path><path d="M12 7v5l3.5 2"></path></svg> <span data-t="history">历史</span></button><button id="tabSettings" onclick="show('Settings')"><span class="ic">⚙</span> <span data-t="settings">设置</span></button><button id="tabRules" onclick="show('Rules')"><span class="ic">📜</span> <span data-t="rules">规则</span></button></div>
 <section id="viewGame"><h1 id="screenTitle" style="color: rgb(255, 255, 255);">房间</h1><div class="panel" id="screenRoom">
 <div id="status"><span id="statusText" style="color: rgb(176, 0, 32);">🔴 Firebase sync error: Can't find variable: firebase</span><button onclick="connect()" data-t="recheck">重新检测</button></div>
@@ -417,9 +425,9 @@ q.forEach(function(d){var r=d.data();if(r.room==roomId&&(r.round||0)==(room.roun
 (r.players||[]).forEach(function(pl){totals[pl.name]=(totals[pl.name]||0)+((r.scores||{})[pl.uid]||0)})});
 if(!found)room.players.forEach(function(pl){totals[pl.name]=(totals[pl.name]||0)+(room.scores[pl.uid]||0)});
 resTotals=totals;if(room&&room.state=='done')renderGame()}).catch(function(){})}
-function playerCard(p,isMe){var s=room.subs[p.uid];if(!s)return '';var sc=room.scores[p.uid]||0;
-var rows=[['头排','front'],['中排','middle'],['尾排','back']].map(function(r){return '<div><span class="rlab">'+r[0]+'</span>'+s[r[1]].map(hCard).join('')+'<span class="handname">'+handName(s[r[1]],r[1])+'</span></div>'}).join('');
-return '<div class="rescard'+(isMe?' me':'')+'"><h2 style="margin-top:0">'+p.name+(isMe?L(' (我)',' (Me)'):'')+(s.declineSpecial?' <span style="font-size:14px;background:#000;color:#fff;border-radius:8px;padding:3px 8px">'+L('放弃特殊牌型','Special declined')+'</span>':'')+'</h2><div class="resflex"><div class="resrows">'+rows+'</div><div class="scorebox side"><div>'+L('本局分数','This game')+'<b class="'+clsN(sc)+'">'+fmtN(sc)+'</b></div><div>'+L('累计分数','Total')+'<b class="'+clsN(resTotals&&resTotals[p.name]!=null?resTotals[p.name]:(p.total||0))+'">'+fmtN(resTotals&&resTotals[p.name]!=null?resTotals[p.name]:(p.total||0))+'</b></div></div></div></div>'}
+function playerCard(p,isMe){var s=room.subs[p.uid];if(!s)return '';var sc=room.scores[p.uid]||0;var tot=resTotals&&resTotals[p.name]!=null?resTotals[p.name]:(p.total||0);
+var rows=[['头排','front'],['中排','middle'],['尾排','back']].map(function(r){return '<div class="resrow"><span class="rlab">'+r[0]+'</span>'+s[r[1]].map(hCard).join('')+'<span class="handname">'+handName(s[r[1]],r[1])+'</span></div>'}).join('');
+return '<div class="rescard'+(isMe?' me':'')+'"><div class="reshead"><span class="resname">'+p.name+(isMe?L(' (我)',' (Me)'):'')+'</span><span class="resscores">'+L('本局','Round')+' <b class="'+clsN(sc)+'">'+fmtN(sc)+'</b> '+L('累计','Total')+' <b class="'+clsN(tot)+'">'+fmtN(tot)+'</b></span></div>'+(s.declineSpecial?'<div><span style="font-size:12px;background:#000;color:#fff;border-radius:8px;padding:2px 7px">'+L('放弃特殊牌型','Special declined')+'</span></div>':'')+'<div class="resrows">'+rows+'</div></div>'}
 function resultHtml(){loadResTotals();var me=room.players.find(function(p){return p.uid==uid})||room.players[0];if(!selPlayer||!room.players.find(function(p){return p.uid==selPlayer}))selPlayer=me.uid;
 var sel=room.players.find(function(p){return p.uid==selPlayer});
 var pills=room.players.map(function(p){return '<button class="pill'+(p.uid==selPlayer?' on':'')+'" onclick="selPlayer=\''+p.uid+'\';renderGame()">'+p.name+'</button>'}).join('');
@@ -523,7 +531,7 @@ $('settings').innerHTML=h;if(locked)$('settings').querySelectorAll('input,select
 function renderRules(){var zh=lang=='zh';
 function H(a,b){return '<h2>'+(zh?a:b)+'</h2>'}
 function P(a,b){return '<p>'+(zh?a:b)+'</p>'}
-var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.7</p>';
+var h='<p style="color:#888;font-weight:800;margin:0 0 4px">v7.8</p>';
 h+=H('玩家与牌','Players and Cards');
 h+=P('3至7位玩家，空位可由机器人补位。每人8张，摆成头道2张、中道3张、尾道3张，必须符合尾道 ≥ 中道 ≥ 头道，否则不能提交。',
 '3 to 7 players. Empty seats can be filled by bots. Each player receives 8 cards and arranges them as Front 2, Middle 3, Back 3. The arrangement must follow Back ≥ Middle ≥ Front, otherwise it cannot be submitted.');
